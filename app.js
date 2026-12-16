@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION='24.15.0';
+const APP_VERSION='24.15.1';
 window.PRF_APP_VERSION=APP_VERSION;
 function showVersionFailure(details){
  document.body.innerHTML=`<main class="version-error"><h1>Application update incomplete</h1><p>The application files do not belong to the same release. No clinical form has been opened.</p><pre>${details}</pre><button onclick="location.reload()">Reload application</button></main>`;
@@ -551,7 +551,7 @@ document.querySelectorAll('#nav .nav-button').forEach(b=>{const symbol=document.
 const nhsField=document.querySelector('#patientGrid [data-key="nhs_number"]')?.closest('.field');if(nhsField){const gp=$('openGpHistory');nhsField.appendChild(gp);gp.classList.add('gp-under-nhs');}
 
 
-// v24.15.0 COI category workspaces and dynamic completed-page indicators.
+// v24.15.1 COI category workspaces and dynamic completed-page indicators.
 const coiNames=['Sepsis','Cardiac Arrest','Trauma','Stroke / TIA','STEMI / Cardiac','Respiratory','Mental Health','Other'];
 const coiRecords={};let selectedCoi=null;
 const coiHolder=$('coiCategories'),coiDetail=$('coiDetail');
@@ -571,7 +571,7 @@ renderCoi();
 function overviewText(parent,title,value){const line=document.createElement('div');line.className='overview-line';const strong=document.createElement('strong');strong.textContent=title;const val=document.createElement('div');val.textContent=value===true?'Yes':value===false?'No':String(value??'')||'Not recorded';line.append(strong,val);parent.append(line);}
 function overviewSection(parent,title,entries){const section=document.createElement('section');section.className='overview-section';const heading=document.createElement('h2');heading.textContent=title;section.append(heading);entries.forEach(([label,value])=>overviewText(section,label,value));parent.append(section);}
 function overviewFieldEntries(page){const section=$(page);if(!section)return [];return [...section.querySelectorAll('[data-key]')].filter(el=>!el.closest('.gp-history-page')&&!el.dataset.key.startsWith('gp_')&&el.type!=='file'&&el.type!=='radio').map(el=>{const label=el.closest('.field')?.querySelector('label')?.textContent?.trim()||el.dataset.key.replaceAll('_',' ');return [label,el.type==='checkbox'?el.checked:el.value];});}
-function buildCaseOverview(){commitDrug();const root=$('overviewContents');root.innerHTML='';const title=document.createElement('header');title.className='overview-title';const h=document.createElement('h1');h.textContent='Patient Report Form';const subtitle=document.createElement('p');subtitle.textContent='Case '+$('caseId').textContent+' | Practice PRF v24.15.0';title.append(h,subtitle);root.append(title);
+function buildCaseOverview(){commitDrug();const root=$('overviewContents');root.innerHTML='';const title=document.createElement('header');title.className='overview-title';const h=document.createElement('h1');h.textContent='Patient Report Form';const subtitle=document.createElement('p');subtitle.textContent='Case '+$('caseId').textContent+' | Practice PRF v24.15.1';title.append(h,subtitle);root.append(title);
 const sections=[['Incident','incident'],['Patient','patient'],['Next of kin','nextOfKinPage'],['Social','socialPage'],['Impressions','impression'],['History','history'],['Primary survey','primary'],['Secondary survey','secondary'],['Observations','observations'],['Consent and capacity','consent'],['Trauma','trauma'],['Interventions','interventions'],['ALS','als'],['Care plan','careplan'],['Disposition','disposition']];
 sections.forEach(([title,id])=>{const entries=overviewFieldEntries(id);if(id==='patient')prfExtra.contacts.forEach((d,i)=>entries.push(['Next of kin '+(i+1),Object.entries(d).map(([k,v])=>k+': '+v).join(' | ')]));if(id==='disposition')entries.unshift(['Selected disposition',prfExtra.disposition]);overviewSection(root,title,entries);});
 const coiEntries=coiNames.flatMap(name=>{const d=coiRecords[name];return d&&coiFilled(name)?[[name+' - Pathway / criteria',d.criteria], [name+' - Outcome',d.outcome], [name+' - Notes',d.notes],[name+' - PPCI criteria',d.ppciCriteria],[name+' - PPCI outcome',d.ppciOutcome]]:[];});overviewSection(root,'Clinical Outcome Indicators',coiEntries);
@@ -587,7 +587,7 @@ $('overviewPrint').onclick=()=>{buildCaseOverview();document.body.classList.add(
 
 window.addEventListener("load",()=>setTimeout(updateNavMarkers,100));
 
-// v24.15.0 workflow and usability enhancements
+// v24.15.1 workflow and usability enhancements
 // Convert the generated free-text DOB field into a native calendar/date-wheel input.
 const oldDob=document.querySelector('#patientGrid [data-key="date_of_birth"]');
 if(oldDob&&oldDob.tagName==='TEXTAREA'){const dateInput=document.createElement('input');dateInput.type='date';dateInput.dataset.key='date_of_birth';dateInput.id='patientDobPicker';dateInput.value=oldDob.value;oldDob.replaceWith(dateInput);}
@@ -613,7 +613,7 @@ $('choiceClose').onclick=()=>choiceModal.classList.remove('open');choiceModal.ad
 const previousPopulateV244=populate;populate=function(data){previousPopulateV244(data);enhanceChoices();document.querySelectorAll('select.choice-original').forEach(s=>s.dispatchEvent(new Event('change')));dobControl?.dispatchEvent(new Event('input'));updateAllergyBanner();applyDispositionView();updateNavMarkers();};
 // Ensure the history tile receives the same folded-page marker logic as other sections.
 updateNavMarkers();
-// v24.15.0 interactive training workflows
+// v24.15.1 interactive training workflows
 function choiceDescriptions(label, option){
  const l=label.toLowerCase(),v=option.toLowerCase();
  if(l.includes('frailty')){const descriptions=['Very fit: robust, active, energetic and motivated.','Well: no active disease symptoms, exercises occasionally.','Managing well: medical problems controlled; not regularly active beyond routine walking.','Vulnerable: independent but symptoms limit activities; often slowed or tired.','Mildly frail: evident slowing; needs help with higher-order activities.','Moderately frail: needs help with outside activities and keeping house.','Severely frail: completely dependent for personal care but generally stable.','Very severely frail: completely dependent and approaching end of life.','Terminally ill: approaching end of life; otherwise not evidently frail.'];const n=parseInt(v,10);return n>=1&&n<=9?descriptions[n-1]:'Use clinical judgement; record why not assessed.';}
@@ -656,7 +656,7 @@ document.addEventListener('input',()=>setTimeout(updateSubpageMarkers,0));docume
 const originalPopulateV245=populate;populate=function(data){originalPopulateV245(data);prfExtra.images.vnr=prfExtra.images.vnr||[];renderVnr();updateSignatureStatuses();updateSubpageMarkers();};
 try{const last=JSON.parse(localStorage.getItem('prf_current')||'null');if(last?.extra){prfExtra.handoverSignature=last.extra.handoverSignature||'';prfExtra.patientSignature=last.extra.patientSignature||'';prfExtra.images.vnr=last.extra.images?.vnr||[];}}catch{}
 renderVnr();updateSignatureStatuses();updateSubpageMarkers();
-// v24.15.0: quality indicators, impressions, PPCI and selection state.
+// v24.15.1: quality indicators, impressions, PPCI and selection state.
 $('ppciToggle').onclick=()=>{$('ppciModal').classList.add('open');};
 let impressions=[];
 function renderImpressions(){const host=$('impressionEntries');host.innerHTML='';impressions.forEach((d,i)=>{const row=document.createElement('div');row.className='impression-row';const name=document.createElement('input');name.type='text';name.placeholder='Suspected diagnosis';name.value=d.diagnosis||'';name.oninput=()=>{d.diagnosis=name.value;saveDraft();updateNavMarkers();};const notes=document.createElement('button');notes.type='button';notes.textContent='▤ Notes';notes.className='impression-notes';const detail=document.createElement('div');detail.className='impression-detail';detail.hidden=true;const area=document.createElement('textarea');area.placeholder='Optional clinical rationale / differential diagnoses';area.value=d.rationale||'';area.oninput=()=>{d.rationale=area.value;notes.classList.toggle('has-notes',!!area.value.trim());saveDraft();};notes.classList.toggle('has-notes',!!area.value.trim());notes.onclick=()=>detail.hidden=!detail.hidden;detail.append(area);const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove impression');remove.onclick=()=>{impressions.splice(i,1);renderImpressions();saveDraft();};row.append(name,notes,remove,detail);host.append(row);});}
@@ -695,7 +695,7 @@ document.addEventListener('change',refreshConsentSelection);refreshConsentSelect
 // Restore overview printing of additional clinical impressions.
 const overview246=buildCaseOverview;buildCaseOverview=function(){overview246();const root=$('overviewContents');const section=document.createElement('section');section.className='overview-section';const title=document.createElement('h2');title.textContent='Working impressions';section.append(title);impressions.forEach((d,i)=>{overviewText(section,'Impression '+(i+1),d.diagnosis||'Not recorded');overviewText(section,'Clinical rationale',d.rationale||'Not recorded');});root.append(section);overviewSection(root,'Additional patient details',overviewFieldEntries('patientAdditional'));};
 try{const saved246=JSON.parse(localStorage.getItem('prf_current')||'null');if(saved246?.impressions)impressions=saved246.impressions.map(x=>({...x}));}catch{}renderImpressions();updateAqi();
-// v24.15.0 Primary survey: centred controls and conditional abnormal notes.
+// v24.15.1 Primary survey: centred controls and conditional abnormal notes.
 const primaryContainer=$('primaryRows');
 primaryContainer.querySelectorAll('.primary-row').forEach((row,i)=>{
  const status=row.querySelector('[data-primary-status]'),check=status?.querySelector('input'),field=row.querySelector('.field'),area=field?.querySelector('textarea');if(!status||!check||!area)return;
@@ -768,7 +768,7 @@ document.querySelector('[data-key="patient_name"]')?.addEventListener('input',()
 // Reset multi-patient navigation when a genuinely new incident is started.
 $('startupNewCase')?.addEventListener('click',()=>setTimeout(()=>{patientList=[currentPatientSnapshot()];closedPatientArchive=[];patientIndex=0;drawPatientTabs();storePatientBundle();},0));
 
-// v24.15.0 consistent Case Overview on open, refresh and print.
+// v24.15.1 consistent Case Overview on open, refresh and print.
 function tidyOverview2482(){
  const root=$('overviewContents');
  // Replace internal storage keys with clinical primary-survey labels.
@@ -796,7 +796,7 @@ buildCaseOverview=function(){overviewBuilder2482();tidyOverview2482();};
 $('caseOverview').onclick=()=>{buildCaseOverview();showPage('overview');};
 $('validateCase').onclick=()=>{buildCaseOverview();};
 $('overviewPrint').onclick=()=>{buildCaseOverview();document.body.classList.add('overview-print');window.print();};
-// v24.15.0 structured clinical history. 'None known' is a recorded status, not an empty record.
+// v24.15.1 structured clinical history. 'None known' is a recorded status, not an empty record.
 const historyStore={pmh:{status:'Not recorded',items:[]},medications:{status:'Not recorded',items:[]},allergies:{status:'Not recorded',items:[]}};
 const historyNames={pmh:'Past Medical History',medications:'Medications',allergies:'Allergies'};
 let currentHistory='pmh';
@@ -819,7 +819,7 @@ const oldOverviewHistory=buildCaseOverview;buildCaseOverview=function(){oldOverv
 const oldAqiHistory=aqiItems;aqiItems=function(){const list=oldAqiHistory();const allergy=list.find(x=>x[0]==='Allergies');if(allergy){allergy[1]=historyHasData('allergies');allergy[2]='clinicalListPage';allergy[3]=()=>{currentHistory='allergies';renderHistoryList();};}return list;};
 try{const last=JSON.parse(localStorage.getItem('prf_current')||'null');if(last?.clinicalHistory){for(const type of Object.keys(historyStore))Object.assign(historyStore[type],last.clinicalHistory[type]||{});}}catch{}
 renderHistoryList();historyMarkers();
-// v24.15.0: updates are published by GitHub Actions into same-origin updates.json.
+// v24.15.1: updates are published by GitHub Actions into same-origin updates.json.
 // Source: https://jpst.it/5mXqx . No client-side third-party CORS dependency.
 const UPDATES_FEED='./updates.json';
 const UPDATES_SEEN_KEY='prf_updates_seen_v1';
@@ -833,7 +833,7 @@ $('updatesView').addEventListener('click',showUpdates);
 $('updatesNo').addEventListener('click',()=>{if(currentUpdate?.id)rememberUpdate(currentUpdate.id);else $('updatesNotice').hidden=true;});
 async function checkUpdates(){try{const response=await fetch(UPDATES_FEED+'?t='+Date.now(),{cache:'no-store'});if(!response.ok)throw Error('Feed HTTP '+response.status);const feed=await response.json();if(typeof feed.text!=='string')throw Error('Invalid update feed');currentUpdate={id:String(feed.id||''),text:feed.text.trim(),published:String(feed.published||'')};updatePage();const unseen=!!(currentUpdate.text&&currentUpdate.id&&currentUpdate.id!==updateSeenId());$('updatesBadge').hidden=!unseen;if(unseen&&window.prfUpdateCaseStarted)$('updatesNotice').hidden=false;}catch(e){$('updatesStatus').textContent='Updates unavailable. Check your internet connection or the original JustPaste.it page.';console.warn('Updates check:',e);}}
 window.addEventListener('load',()=>{checkUpdates();});$('startupNewCase').addEventListener('click',()=>{window.prfUpdateCaseStarted=true;if(currentUpdate?.text&&currentUpdate.id&&currentUpdate.id!==updateSeenId())$('updatesNotice').hidden=false;},false);
-// v24.15.0: pupil measurements, history status, PPCI reference and form corrections.
+// v24.15.1: pupil measurements, history status, PPCI reference and form corrections.
 function renderPupilDots(){for(const [selectId,hostId] of [['pupil23Left','pupilLeftDots'],['pupil23Right','pupilRightDots']]){const select=$(selectId),host=$(hostId);host.replaceChildren();for(let size=0;size<=10;size++){const b=document.createElement('button');b.type='button';b.className='pupil-size-option'+(Number(select.value)===size?' selected':'');b.setAttribute('aria-label',size+' millimetres');b.setAttribute('aria-pressed',String(Number(select.value)===size));const dot=document.createElement('span');dot.className='pupil-dot';dot.style.width=(size*2.2+5)+'px';dot.style.height=(size*2.2+5)+'px';const text=document.createElement('span');text.textContent=size+' mm';b.append(dot,text);b.onclick=()=>{select.value=String(size);renderPupilDots();};host.append(b);}}}
 $('pupil23Left').addEventListener('change',renderPupilDots);$('pupil23Right').addEventListener('change',renderPupilDots);
 // Save and display the reaction in the pupil editor, while only the diameters appear in the observation cell.
@@ -857,7 +857,7 @@ $('clinicalListAdd').onclick=()=>{
   const modal=$('choiceModal'),options=$('choiceOptions');$('choiceTitle').textContent='Add '+historyNames[currentHistory]+' record';options.replaceChildren();
  [['Add '+historyNames[currentHistory]+' entry','record'],['None known','None known'],['Unable to establish','Unable to establish']].forEach(([label,value])=>{const b=document.createElement('button');b.type='button';b.className='choice-tile';b.textContent=label;b.onclick=()=>{modal.classList.remove('open');if(value==='record'){addHistoryOriginal248();return;}historyStore[currentHistory].items=[];historyStore[currentHistory].status=value;renderHistoryList();saveDraft();};options.append(b);});modal.classList.add('open');
 };
-// v24.15.0 legal documentation opens separately from the functional capacity test.
+// v24.15.1 legal documentation opens separately from the functional capacity test.
 $('legalStatusOpen').onclick=()=>showPage('legalStatusPage');
 $('legalStatusBack').onclick=()=>showPage('consent');
 function updateLegalStatusMarker(){const section=$('legalStatusPage');const populated=[...section.querySelectorAll('[data-key]')].some(el=>el.type==='checkbox'?el.checked:Boolean(String(el.value||'').trim()));$('legalStatusMarker').hidden=!populated;}
