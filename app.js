@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION='24.3.0';
+const APP_VERSION='24.3.1';
 window.PRF_APP_VERSION=APP_VERSION;
 function showVersionFailure(details){
  document.body.innerHTML=`<main class="version-error"><h1>Application update incomplete</h1><p>The application files do not belong to the same release. No clinical form has been opened.</p><pre>${details}</pre><button onclick="location.reload()">Reload application</button></main>`;
@@ -32,8 +32,8 @@ function verifyReleaseVersions(){
 })();
 
 const $=id=>document.getElementById(id);
-const pages=['incident','patient','primary','secondary','observations','consent','trauma','interventions','drugs','als','careplan','disposition'];
-const labels={incident:'Incident',patient:'Patient',primary:'Primary',secondary:'Secondary',history:'History',observations:'Observ.',consent:'Consent',trauma:'Trauma',interventions:'Intervent.',drugs:'Drugs',als:'ALS',careplan:'Care plan',disposition:'Disposition'};
+const pages=['incident','patient','primary','secondary','observations','coi','trauma','interventions','drugs','als','careplan','disposition'];
+const labels={incident:'Incident',patient:'Patient',primary:'Primary',secondary:'Secondary',history:'History',observations:'Observ.',consent:'Consent',coi:'COI',trauma:'Trauma',interventions:'Intervent.',drugs:'Drugs',als:'ALS',careplan:'Care plan',disposition:'Disposition',overview:'Case overview'};
 function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav-button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));$('pageTitle').textContent=labels[id];localStorage.setItem('prf_page',id);growAll();}
 pages.forEach(id=>{const b=document.createElement('button');b.className='nav-button';b.dataset.page=id;b.textContent=labels[id];$('nav').appendChild(b);});
 document.addEventListener('click',e=>{if(e.target.dataset.page)showPage(e.target.dataset.page);if(e.target.dataset.close)$(e.target.dataset.close).classList.remove('open');});
@@ -498,7 +498,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 const prfExtra={contacts:[],medications:[],images:{secondary:[],care:[]},disposition:'',patientCount:1};
 function extraField(host,label,kind='text',options=[]){const wrap=document.createElement('div');wrap.className='field';const lab=document.createElement('label');lab.textContent=label;wrap.append(lab);let el;if(kind==='select'){el=document.createElement('select');el.append(new Option('Select…',''));options.forEach(o=>el.add(new Option(o,o)));}else if(kind==='textarea'){el=document.createElement('textarea');}else{el=document.createElement('input');el.type=kind;}el.dataset.key='extra_'+key(label);wrap.append(el);$(host).append(wrap);return el;}
 const fieldGroups={
-coiFields:[['COI category','select',['Sepsis','Cardiac arrest','Trauma','Stroke / TIA','STEMI / cardiac','Respiratory','Mental health','Other','Not applicable']],['COI pathway / criteria','textarea'],['COI outcome','select',['Met','Not met','Not assessed','Not applicable']]],
+legacyCoiFields:[['COI category','select',['Sepsis','Cardiac arrest','Trauma','Stroke / TIA','STEMI / cardiac','Respiratory','Mental health','Other','Not applicable']],['COI pathway / criteria','textarea'],['COI outcome','select',['Met','Not met','Not assessed','Not applicable']]],
 socialFields:[['Living arrangements','select',['Lives alone','Lives with family / partner','Residential care','Nursing care','Supported accommodation','No fixed abode','Other']],['Frailty level','select',['1 Very fit','2 Well','3 Managing well','4 Vulnerable','5 Mildly frail','6 Moderately frail','7 Severely frail','8 Very severely frail','9 Terminally ill','Not assessed']],['Support level','select',['Independent','Occasional assistance','Daily assistance','Continuous assistance','Unknown']],['Support packages','select',['None','Informal family / friends','Domiciliary care','Community nursing','Social services','Residential care','Multiple packages','Unknown']]],
 ediFields:[['Ethnicity','select',['White - British','White - Irish','White - Other','Mixed - White and Black Caribbean','Mixed - White and Black African','Mixed - White and Asian','Mixed - Other','Asian - Indian','Asian - Pakistani','Asian - Bangladeshi','Asian - Chinese','Asian - Other','Black - African','Black - Caribbean','Black - Other','Other ethnic group','Prefer not to say','Not known']],['Preferred language','text'],['Interpreter required','select',['Yes','No','Unknown']],['Communication needs','textarea'],['Disability / reasonable adjustments','textarea']],
 safeguardingFields:[['Safeguarding concern','select',['No concern identified','Adult safeguarding concern','Child safeguarding concern','Domestic abuse concern','Requires further assessment']],['Safeguarding details / actions','textarea']],
@@ -509,7 +509,7 @@ handoverFields:[['Handover name','text'],['Handover role','text'],['Handover PIN
 nonconveyanceFields:[['Non-conveyance outcome','select',['Discharged at scene','Referred to GP','Referred to urgent community response','Referred to other service','Patient declined conveyance','Other']],['Capacity / refusal rationale','textarea'],['Safety-net advice','textarea'],['Referral / follow-up','textarea']],
 drugFields:[['Drug name','text'],['JRCALC consulted','select',['Yes','No','Not applicable']],['Date administered','date'],['Time administered','time'],['Dose','text'],['Repeated dose','select',['No','Yes']],['Repeat dose details','text'],['Route','text'],['Who administered','text'],['Signature / clinician attestation','text'],['Reactions / adverse effects','textarea']]
 };
-Object.entries(fieldGroups).forEach(([id,fields])=>fields.forEach(([label,type,opts])=>extraField(id,label,type,opts||[])));
+Object.entries(fieldGroups).filter(([id])=>id!=='legacyCoiFields').forEach(([id,fields])=>fields.forEach(([label,type,opts])=>extraField(id,label,type,opts||[])));
 function toggleExtra(id){const el=$(id);if(el)el.hidden=!el.hidden;}
 $('nokToggle').onclick=()=>toggleExtra('nokPanel');$('socialToggle').onclick=()=>toggleExtra('socialPanel');$('consentToggle').onclick=()=>showPage('consent');
 document.querySelectorAll('[data-toggle-panel]').forEach(b=>b.onclick=()=>toggleExtra(b.dataset.togglePanel));
@@ -521,7 +521,7 @@ document.querySelectorAll('[data-disposition]').forEach(b=>b.onclick=()=>{prfExt
 let activeDrug=-1;
 const drugInputs=[...$('drugFields').querySelectorAll('[data-key]')];
 function commitDrug(){if(activeDrug<0)return;const d=prfExtra.medications[activeDrug];drugInputs.forEach(x=>d[x.dataset.key]=x.value);}
-function renderDrugs(){const host=$('drugList');host.innerHTML='';prfExtra.medications.forEach((d,i)=>{const b=document.createElement('button');b.type='button';b.className='record-button';b.textContent=`${d.extra_date_administered||'Date not entered'} · ${d.extra_drug_name||'Unnamed drug'}`;b.onclick=()=>{commitDrug();activeDrug=i;drugInputs.forEach(x=>x.value=d[x.dataset.key]||'');$('drugEditor').hidden=false;};host.append(b);});}
+function renderDrugs(){const host=$('drugList');host.innerHTML='';prfExtra.medications.forEach((d,i)=>{const b=document.createElement('button');b.type='button';b.className='record-button';b.innerHTML='';const glass=document.createElement('span');glass.className='drug-glass';glass.textContent='⌕';glass.setAttribute('aria-hidden','true');b.append(glass);const label=document.createElement('span');label.textContent=`${d.extra_date_administered||'Date not entered'} ${d.extra_time_administered||'Time not entered'}  |  ${d.extra_drug_name||'Unnamed drug'}`;b.append(label);b.setAttribute('aria-label','Open drug details: '+label.textContent);b.onclick=()=>{commitDrug();activeDrug=i;drugInputs.forEach(x=>x.value=d[x.dataset.key]||'');$('drugEditor').hidden=false;};host.append(b);});}
 $('addDrug').onclick=()=>{commitDrug();prfExtra.medications.push({});activeDrug=prfExtra.medications.length-1;renderDrugs();drugInputs.forEach(x=>x.value='');$('drugEditor').hidden=false;saveDraft();};
 drugInputs.forEach(x=>x.addEventListener('input',()=>{commitDrug();renderDrugs();saveDraft();}));
 $('drugDone').onclick=()=>{commitDrug();activeDrug=-1;$('drugEditor').hidden=true;renderDrugs();saveDraft();};$('drugDelete').onclick=()=>{if(activeDrug<0)return;prfExtra.medications.splice(activeDrug,1);activeDrug=-1;$('drugEditor').hidden=true;renderDrugs();saveDraft();};
@@ -535,7 +535,7 @@ document.addEventListener('DOMContentLoaded',()=>{const previousOpenNews=window.
 const newsDoneButton=$('news23Done');newsDoneButton.addEventListener('click',e=>{const rows=[...document.querySelectorAll('#news23Rows .news-chart tbody tr')];const required=[0,scale2Confirmed?2:1,3,4,5,6,7];if(required.some(i=>!rows[i]?.querySelector('.selected'))){e.preventDefault();e.stopImmediatePropagation();alert('Complete every active NEWS2 parameter before saving.');}},true);
 function checkCase(){commitDrug();const f=collect().fields;const missing=[];const required=[['Ethnicity','extra_ethnicity'],['Care plan','care_plan'],['Disposition',null],['Drug sign-off',null]];if(!f.extra_ethnicity)missing.push('Ethnicity');if(!f.care_plan?.trim())missing.push('Care plan');if(!prfExtra.disposition)missing.push('Disposition');if(prfExtra.medications.some(d=>!d.extra_signature_clinician_attestation?.trim()))missing.push('Drug sign-off');if(prfExtra.disposition==='Conveyance'){if(!f.destination)missing.push('Destination');if(!f.extra_handover_name||!f.extra_handover_role||!f.extra_handover_date||!f.handover_signed)missing.push('Handover sign-off');}return missing;}
 function showOverview(){const f=collect().fields;const missing=checkCase();$('overviewContents').innerHTML='';const summary=document.createElement('p');summary.textContent=`Case ${$('caseId').textContent} · ${f.patient_name||'Patient not entered'} · ${prfExtra.disposition||'No disposition'} · ${prfExtra.medications.length} drug records · ${prfExtra.patientCount} patient(s)`;$('overviewContents').append(summary);const status=document.createElement('p');status.className=missing.length?'validation-error':'validation-ok';status.textContent=missing.length?'AQI mandatory fields outstanding: '+missing.join(', '):'All configured AQI mandatory fields completed.';$('overviewContents').append(status);}
-$('caseOverview').onclick=()=>{showOverview();$('overviewModal').classList.add('open');};$('validateCase').onclick=showOverview;
+$('caseOverview').onclick=()=>{showOverview();showPage('overview');};$('validateCase').onclick=showOverview;
 $('addPatientToCase').onclick=()=>{alert('This case currently stores one active patient record. To avoid mixing clinical records, create a separate case for another patient.');};
 // Generate a simulation handover reference, not a professional registration PIN.
 const pin=$('handoverFields').querySelector('[data-key="extra_handover_pin_simulation_reference"]');if(pin){pin.readOnly=true;pin.placeholder='Generated on entry';$('handoverPanel').addEventListener('click',()=>{if(!pin.value){pin.value='SIM-'+Math.random().toString(36).slice(2,8).toUpperCase();saveDraft();}});}
@@ -546,6 +546,43 @@ try{const saved=JSON.parse(localStorage.getItem('prf_current')||'null');if(saved
 renderContacts();renderDrugs();renderDisposition();
 // Make a handover confirmation explicit; the generated simulation reference is not an HCPC PIN.
 
-const navSymbols={incident:'⚑',patient:'♟',primary:'✚',secondary:'⌕',observations:'♥',consent:'✓',trauma:'⚠',interventions:'✦',drugs:'✚',als:'↻',careplan:'▤',disposition:'➜'};
+const navSymbols={incident:'⚑',patient:'♟',primary:'✚',secondary:'⌕',observations:'⌕',consent:'✓',trauma:'⚠',interventions:'✦',drugs:'✚',als:'↻',careplan:'▤',disposition:'➜',coi:'▣'};
 document.querySelectorAll('#nav .nav-button').forEach(b=>{const symbol=document.createElement('span');symbol.className='nav-symbol';symbol.textContent=navSymbols[b.dataset.page]||'•';b.append(symbol);});
-const nhsField=document.querySelector('#patientGrid [data-key="nhs_number"]')?.closest('.field');if(nhsField){const gp=$('openGpHistory');nhsField.insertAdjacentElement('afterend',gp);gp.classList.add('gp-under-nhs');}
+const nhsField=document.querySelector('#patientGrid [data-key="nhs_number"]')?.closest('.field');if(nhsField){const gp=$('openGpHistory');nhsField.appendChild(gp);gp.classList.add('gp-under-nhs');}
+
+
+// v24.3.1 COI category workspaces and dynamic completed-page indicators.
+const coiNames=['Sepsis','Cardiac Arrest','Trauma','Stroke / TIA','STEMI / Cardiac','Respiratory','Mental Health','Other'];
+const coiRecords={};let selectedCoi=null;
+const coiHolder=$('coiCategories'),coiDetail=$('coiDetail');
+function coiFilled(name){const d=coiRecords[name]||{};return Boolean((d.criteria||'').trim()||(d.outcome||'').trim()||(d.notes||'').trim());}
+function renderCoi(){coiHolder.innerHTML='';coiNames.forEach(name=>{const button=document.createElement('button');button.type='button';button.className='coi-category';button.textContent=name;if(coiFilled(name)){const marker=document.createElement('span');marker.className='page-marker';marker.title='Information recorded';marker.setAttribute('aria-label','Information recorded');button.append(marker);}button.onclick=()=>{selectedCoi=name;const d=coiRecords[name]||{};$('coiDetailTitle').textContent=name+' pathway';$('coiCriteria').value=d.criteria||'';$('coiOutcome').value=d.outcome||'';$('coiNotes').value=d.notes||'';coiDetail.hidden=false;renderCoi();};if(selectedCoi===name)button.classList.add('selected');coiHolder.append(button);});updateNavMarkers();}
+function updateCoiRecord(){if(!selectedCoi)return;coiRecords[selectedCoi]={criteria:$('coiCriteria').value,outcome:$('coiOutcome').value,notes:$('coiNotes').value};renderCoi();saveDraft();}
+['coiCriteria','coiOutcome','coiNotes'].forEach(id=>$(id).addEventListener('input',updateCoiRecord));$('coiClose').onclick=()=>{coiDetail.hidden=true;selectedCoi=null;renderCoi();};
+const markerExcluded=new Set(['coiCriteria','coiOutcome','coiNotes']);
+function hasContent(page){if(page==='coi')return coiNames.some(coiFilled);const section=$(page);if(!section)return false;return [...section.querySelectorAll('input,textarea,select')].some(el=>{if(el.closest('#coiDetail')||el.type==='file'||el.type==='hidden'||el.disabled)return false;if(el.type==='checkbox'||el.type==='radio')return el.checked;return Boolean((el.value||'').trim());})||(page==='drugs'&&prfExtra.medications.some(d=>Object.values(d).some(v=>String(v||'').trim())))||(page==='patient'&&prfExtra.contacts.some(d=>Object.values(d).some(v=>String(v||'').trim())))||(page==='disposition'&&Boolean(prfExtra.disposition));}
+function updateNavMarkers(){document.querySelectorAll('#nav .nav-button').forEach(b=>{let marker=b.querySelector('.page-marker');const filled=hasContent(b.dataset.page);if(filled&&!marker){marker=document.createElement('span');marker.className='page-marker';marker.title='Information recorded';marker.setAttribute('aria-label','Information recorded');b.append(marker);}else if(!filled&&marker)marker.remove();});}
+document.addEventListener('input',()=>queueMicrotask(updateNavMarkers));document.addEventListener('change',()=>queueMicrotask(updateNavMarkers));document.addEventListener('click',()=>setTimeout(updateNavMarkers,0));
+const originalCollectV243=collect;collect=function(){const d=originalCollectV243();d.coiRecords=JSON.parse(JSON.stringify(coiRecords));return d;};
+const originalPopulateV243=populate;populate=function(d){originalPopulateV243(d);Object.keys(coiRecords).forEach(k=>delete coiRecords[k]);Object.assign(coiRecords,d.coiRecords||{});selectedCoi=null;coiDetail.hidden=true;renderCoi();updateNavMarkers();};
+try{const last=JSON.parse(localStorage.getItem('prf_current')||'null');if(last?.coiRecords)Object.assign(coiRecords,last.coiRecords);}catch{}
+renderCoi();
+// A4-style case overview intentionally excludes all GP History records and access details.
+function overviewText(parent,title,value){const line=document.createElement('div');line.className='overview-line';const strong=document.createElement('strong');strong.textContent=title;const val=document.createElement('div');val.textContent=value===true?'Yes':value===false?'No':String(value??'')||'Not recorded';line.append(strong,val);parent.append(line);}
+function overviewSection(parent,title,entries){const section=document.createElement('section');section.className='overview-section';const heading=document.createElement('h2');heading.textContent=title;section.append(heading);entries.forEach(([label,value])=>overviewText(section,label,value));parent.append(section);}
+function overviewFieldEntries(page){const section=$(page);if(!section)return [];return [...section.querySelectorAll('[data-key]')].filter(el=>!el.closest('.gp-history-page')&&!el.dataset.key.startsWith('gp_')&&el.type!=='file'&&el.type!=='radio').map(el=>{const label=el.closest('.field')?.querySelector('label')?.textContent?.trim()||el.dataset.key.replaceAll('_',' ');return [label,el.type==='checkbox'?el.checked:el.value];});}
+function buildCaseOverview(){commitDrug();const root=$('overviewContents');root.innerHTML='';const title=document.createElement('header');title.className='overview-title';const h=document.createElement('h1');h.textContent='Patient Report Form';const subtitle=document.createElement('p');subtitle.textContent='Case '+$('caseId').textContent+' | Practice PRF v24.3.1';title.append(h,subtitle);root.append(title);
+const sections=[['Incident','incident'],['Patient and history','patient'],['Primary survey','primary'],['Secondary survey','secondary'],['Observations','observations'],['Consent and capacity','consent'],['Trauma','trauma'],['Interventions','interventions'],['ALS','als'],['Care plan','careplan'],['Disposition','disposition']];
+sections.forEach(([title,id])=>{const entries=overviewFieldEntries(id);if(id==='patient')prfExtra.contacts.forEach((d,i)=>entries.push(['Next of kin '+(i+1),Object.entries(d).map(([k,v])=>k+': '+v).join(' | ')]));if(id==='disposition')entries.unshift(['Selected disposition',prfExtra.disposition]);overviewSection(root,title,entries);});
+const coiEntries=coiNames.flatMap(name=>{const d=coiRecords[name];return d&&coiFilled(name)?[[name+' - Pathway / criteria',d.criteria], [name+' - Outcome',d.outcome], [name+' - Notes',d.notes]]:[];});overviewSection(root,'Clinical Outcome Indicators',coiEntries);
+const obs=[...$('obsTable').tBodies[0].rows].map((row,i)=>['Observation '+(i+1),[...row.querySelectorAll('input,textarea,button')].filter(x=>!x.classList.contains('row-delete')).map(x=>x.value||x.textContent).join(' | ')]);overviewSection(root,'Observation records',obs);
+const drugs=prfExtra.medications.flatMap((d,i)=>Object.entries(d).map(([k,v])=>['Drug '+(i+1)+' - '+k.replace(/^extra_/,'').replaceAll('_',' '),v]));overviewSection(root,'Medication administration',drugs);
+const clinicians=collectClinicians().flatMap((d,i)=>Object.entries(d).filter(([k])=>k!=='signature'&&k!=='id').map(([k,v])=>['Clinician '+(i+1)+' - '+k,v]));overviewSection(root,'Clinician sign-off',clinicians);
+const missing=checkCase();overviewSection(root,'Quality indicators',[['Outstanding mandatory fields',missing.join(', ')||'None']]);
+const note=document.createElement('p');note.className='overview-exclusion';note.textContent='GP History records are intentionally excluded from this case overview and printout.';root.append(note);
+}
+$('caseOverview').onclick=()=>{buildCaseOverview();showPage('overview');};$('validateCase').onclick=buildCaseOverview;$('overviewBack').onclick=()=>showPage('incident');
+$('overviewPrint').onclick=()=>{buildCaseOverview();document.body.classList.add('overview-print');window.print();};window.addEventListener('afterprint',()=>document.body.classList.remove('overview-print'));
+// Make a PDF-like view of all available fields without exposing GP History.
+
+window.addEventListener("load",()=>setTimeout(updateNavMarkers,100));
